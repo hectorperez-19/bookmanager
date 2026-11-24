@@ -1,0 +1,30 @@
+/* Ajustes propios de BookManager sobre AdminLTE */
+
+.table td,
+.table th {
+    vertical-align: middle;
+}
+
+.codigo {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .875rem;
+    letter-spacing: .02em;
+}
+
+.acciones {
+    white-space: nowrap;
+    width: 1%;
+}
+
+.small-box .icono {
+    position: absolute;
+    right: 15px;
+    top: 8px;
+    font-size: 64px;
+    opacity: .3;
+    line-height: 1;
+}
+
+.form-text {
+    font-size: .8rem;
+}

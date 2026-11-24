@@ -1,0 +1,4 @@
+# No mostrar el listado de archivos de las carpetas
+Options -Indexes
+
+DirectoryIndex index.php

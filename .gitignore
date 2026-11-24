@@ -1,0 +1,8 @@
+# Credenciales reales (local y remotas): nunca se suben a GitHub
+config/credenciales.php
+
+# Archivos del sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
