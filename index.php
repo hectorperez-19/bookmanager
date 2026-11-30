@@ -14,7 +14,7 @@ $totalTitulos      = $tituloModel->contar();
 $totalPublicadores = $tituloModel->contarPublicadores();
 $precioPromedio    = $tituloModel->precioPromedio();
 $masVendidos       = $tituloModel->masVendidos(5);
-$tiendas           = array_slice($tiendaModel->getAll(), 0, 6);
+$tiendas           = $tiendaModel->conUnidadesVendidas(7);
 
 $raiz         = '';
 $tituloPagina = 'Panel de control';
@@ -87,7 +87,7 @@ require __DIR__ . '/includes/header.php';
                         <tr>
                             <td><?= e($libro['titulo']) ?></td>
                             <td class="text-body-secondary"><?= e($libro['nombre_pub'] ?? '—') ?></td>
-                            <td class="text-end fw-semibold"><?= number_format((int) $libro['ventas_anuales']) ?></td>
+                            <td class="text-end fw-semibold"><?= number_format((int) $libro['total_ventas']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -98,15 +98,18 @@ require __DIR__ . '/includes/header.php';
     <div class="col-lg-5">
         <div class="card mb-4">
             <div class="card-header">
-                <h3 class="card-title mb-0"><i class="bi bi-geo-alt me-1"></i> Tiendas</h3>
+                <h3 class="card-title mb-0"><i class="bi bi-geo-alt me-1"></i> Unidades vendidas por tienda</h3>
             </div>
             <ul class="list-group list-group-flush">
                 <?php foreach ($tiendas as $tienda): ?>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span><?= e($tienda['nombre_tienda']) ?></span>
-                        <span class="text-body-secondary small">
-                            <?= e(implode(', ', array_filter([$tienda['ciudad'], $tienda['estado']]))) ?>
+                        <span>
+                            <?= e($tienda['nombre_tienda']) ?>
+                            <span class="d-block text-body-secondary small">
+                                <?= e(implode(', ', array_filter([$tienda['ciudad'], $tienda['estado']]))) ?>
+                            </span>
                         </span>
+                        <span class="badge text-bg-primary rounded-pill"><?= number_format((int) $tienda['unidades']) ?></span>
                     </li>
                 <?php endforeach; ?>
             </ul>

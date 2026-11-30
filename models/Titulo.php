@@ -1,6 +1,8 @@
 <?php
 /**
- * Modelo Titulo (libro): CRUD de la tabla "titulos".
+ * Modelo Titulo (libro): CRUD de la tabla "titulos" (base de datos dblibreria).
+ * Columnas: id_titulo, titulo, tipo, id_pub, precio, avance, total_ventas,
+ *           notas, fecha_pub, contrato.
  * Incluye getPublicadores() para llenar el <select> de editoriales.
  */
 declare(strict_types=1);
@@ -19,16 +21,16 @@ class Titulo extends Modelo
         'UNDECIDED'    => 'Sin definir (UNDECIDED)',
     ];
 
-    private string  $id_titulo         = '';
-    private string  $titulo            = '';
-    private string  $tipo              = 'UNDECIDED';
-    private ?string $id_pub            = null;
-    private ?string $precio            = null;
-    private ?string $avance            = null;
-    private ?int    $regalias          = null;
-    private ?int    $ventas_anuales    = null;
-    private ?string $notas             = null;
-    private string  $fecha_publicacion = '';
+    private string  $id_titulo    = '';
+    private string  $titulo       = '';
+    private string  $tipo         = 'UNDECIDED';
+    private string  $id_pub       = '';
+    private ?float  $precio       = null;
+    private ?float  $avance       = null;
+    private ?int    $total_ventas = null;
+    private string  $notas        = '';
+    private string  $fecha_pub    = '';
+    private string  $contrato     = '0';
 
     // ---------------------------------------------------------
     // Lectura
@@ -37,8 +39,8 @@ class Titulo extends Modelo
     public function getAll(): array
     {
         $stmt = $this->db->prepare(
-            'SELECT t.id_titulo, t.titulo, t.tipo, t.precio, t.ventas_anuales,
-                    t.fecha_publicacion, p.nombre_pub
+            'SELECT t.id_titulo, t.titulo, t.tipo, t.precio, t.total_ventas,
+                    t.fecha_pub, t.contrato, p.nombre_pub
              FROM titulos AS t
              LEFT JOIN publicadores AS p ON p.id_pub = t.id_pub
              ORDER BY t.titulo'
@@ -51,7 +53,8 @@ class Titulo extends Modelo
     public function getById(string $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT t.*, p.nombre_pub
+            'SELECT t.id_titulo, t.titulo, t.tipo, t.id_pub, t.precio, t.avance,
+                    t.total_ventas, t.notas, t.fecha_pub, t.contrato, p.nombre_pub
              FROM titulos AS t
              LEFT JOIN publicadores AS p ON p.id_pub = t.id_pub
              WHERE t.id_titulo = :id'
@@ -104,21 +107,34 @@ class Titulo extends Modelo
         return (float) $stmt->fetchColumn();
     }
 
-    /** Los títulos más vendidos (para el dashboard). */
+    /** Los títulos más vendidos (para el panel de inicio). */
     public function masVendidos(int $limite = 5): array
     {
         $stmt = $this->db->prepare(
-            'SELECT t.titulo, t.ventas_anuales, p.nombre_pub
+            'SELECT t.titulo, t.total_ventas, p.nombre_pub
              FROM titulos AS t
              LEFT JOIN publicadores AS p ON p.id_pub = t.id_pub
-             WHERE t.ventas_anuales IS NOT NULL
-             ORDER BY t.ventas_anuales DESC
+             WHERE t.total_ventas IS NOT NULL
+             ORDER BY t.total_ventas DESC
              LIMIT :limite'
         );
         $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
         $stmt->execute();
 
         return $stmt->fetchAll();
+    }
+
+    /** Registros de otras tablas que dependen del título (ventas, autores, derechos). */
+    public function contarRelacionados(string $id): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT (SELECT COUNT(*) FROM detalle_venta WHERE id_titulo = :id1)
+                  + (SELECT COUNT(*) FROM titulo_autor  WHERE id_titulo = :id2)
+                  + (SELECT COUNT(*) FROM derechos      WHERE id_titulo = :id3)'
+        );
+        $stmt->execute([':id1' => $id, ':id2' => $id, ':id3' => $id]);
+
+        return (int) $stmt->fetchColumn();
     }
 
     // ---------------------------------------------------------
@@ -134,9 +150,9 @@ class Titulo extends Modelo
         try {
             $stmt = $this->db->prepare(
                 'INSERT INTO titulos (id_titulo, titulo, tipo, id_pub, precio, avance,
-                                      regalias, ventas_anuales, notas, fecha_publicacion)
+                                      total_ventas, notas, fecha_pub, contrato)
                  VALUES (:id_titulo, :titulo, :tipo, :id_pub, :precio, :avance,
-                         :regalias, :ventas_anuales, :notas, :fecha_publicacion)'
+                         :total_ventas, :notas, :fecha_pub, :contrato)'
             );
             $stmt->execute($this->parametros());
             return true;
@@ -157,15 +173,15 @@ class Titulo extends Modelo
         try {
             $stmt = $this->db->prepare(
                 'UPDATE titulos
-                 SET titulo            = :titulo,
-                     tipo              = :tipo,
-                     id_pub            = :id_pub,
-                     precio            = :precio,
-                     avance            = :avance,
-                     regalias          = :regalias,
-                     ventas_anuales    = :ventas_anuales,
-                     notas             = :notas,
-                     fecha_publicacion = :fecha_publicacion
+                 SET titulo       = :titulo,
+                     tipo         = :tipo,
+                     id_pub       = :id_pub,
+                     precio       = :precio,
+                     avance       = :avance,
+                     total_ventas = :total_ventas,
+                     notas        = :notas,
+                     fecha_pub    = :fecha_pub,
+                     contrato     = :contrato
                  WHERE id_titulo = :id_titulo'
             );
             $stmt->execute($this->parametros());
@@ -176,9 +192,18 @@ class Titulo extends Modelo
         }
     }
 
+    /**
+     * Elimina el título solo si no tiene ventas, autores ni derechos asociados
+     * (las tablas son MyISAM y no tienen llaves foráneas que lo impidan).
+     */
     public function delete(string $id): bool
     {
         $this->limpiarErrores();
+
+        if ($this->contarRelacionados($id) > 0) {
+            $this->agregarError('general', 'No se puede eliminar: el título tiene ventas, autores o derechos registrados.');
+            return false;
+        }
 
         try {
             $stmt = $this->db->prepare('DELETE FROM titulos WHERE id_titulo = :id');
@@ -198,12 +223,13 @@ class Titulo extends Modelo
     {
         $this->limpiarErrores();
 
-        $this->id_titulo         = strtoupper($this->texto($datos, 'id_titulo') ?? '');
-        $this->titulo            = $this->texto($datos, 'titulo') ?? '';
-        $this->tipo              = $this->texto($datos, 'tipo') ?? 'UNDECIDED';
-        $this->id_pub            = $this->texto($datos, 'id_pub');
-        $this->notas             = $this->texto($datos, 'notas');
-        $this->fecha_publicacion = $this->texto($datos, 'fecha_publicacion') ?? '';
+        $this->id_titulo = strtoupper($this->texto($datos, 'id_titulo') ?? '');
+        $this->titulo    = $this->texto($datos, 'titulo') ?? '';
+        $this->tipo      = $this->texto($datos, 'tipo') ?? 'UNDECIDED';
+        $this->id_pub    = $this->texto($datos, 'id_pub') ?? '';
+        $this->notas     = $this->texto($datos, 'notas') ?? '';
+        $this->contrato  = !empty($datos['contrato']) ? '1' : '0';
+        $fecha           = $this->texto($datos, 'fecha_pub') ?? '';
 
         // Código: 2 letras + 4 dígitos (ej. BU1032)
         if (!preg_match('/^[A-Z]{2}\d{4}$/', $this->id_titulo)) {
@@ -214,15 +240,15 @@ class Titulo extends Modelo
 
         if ($this->titulo === '') {
             $this->agregarError('titulo', 'El título no puede estar vacío.');
-        } elseif (mb_strlen($this->titulo) > 80) {
-            $this->agregarError('titulo', 'El título no puede pasar de 80 caracteres.');
+        } elseif (mb_strlen($this->titulo) > 60) {
+            $this->agregarError('titulo', 'El título no puede pasar de 60 caracteres.');
         }
 
         if (!array_key_exists($this->tipo, self::TIPOS)) {
             $this->agregarError('tipo', 'Selecciona un tipo de libro válido.');
         }
 
-        if ($this->id_pub === null) {
+        if ($this->id_pub === '') {
             $this->agregarError('id_pub', 'Selecciona una editorial.');
         } elseif (!$this->publicadorExiste($this->id_pub)) {
             $this->agregarError('id_pub', 'La editorial seleccionada no existe.');
@@ -230,17 +256,19 @@ class Titulo extends Modelo
 
         $this->precio = $this->decimalNoNegativo($datos, 'precio', 'El precio');
         $this->avance = $this->decimalNoNegativo($datos, 'avance', 'El avance');
+        $this->total_ventas = $this->enteroNoNegativo($datos, 'total_ventas', 'Las ventas');
 
-        $this->regalias = $this->enteroEnRango($datos, 'regalias', 'Las regalías', 0, 100);
-        $this->ventas_anuales = $this->enteroEnRango($datos, 'ventas_anuales', 'Las ventas', 0, 99999999);
-
-        if ($this->notas !== null && mb_strlen($this->notas) > 200) {
-            $this->agregarError('notas', 'Las notas no pueden pasar de 200 caracteres.');
+        if (mb_strlen($this->notas) > 255) {
+            $this->agregarError('notas', 'Las notas no pueden pasar de 255 caracteres.');
         }
 
-        $fecha = DateTime::createFromFormat('!Y-m-d', $this->fecha_publicacion);
-        if (!$fecha || $fecha->format('Y-m-d') !== $this->fecha_publicacion) {
-            $this->agregarError('fecha_publicacion', 'Indica una fecha de publicación válida.');
+        // fecha_pub es DATETIME: se recibe la fecha del formulario y se guarda a las 12:00
+        $f = DateTime::createFromFormat('!Y-m-d', $fecha);
+        if (!$f || $f->format('Y-m-d') !== $fecha) {
+            $this->agregarError('fecha_pub', 'Indica una fecha de publicación válida.');
+            $this->fecha_pub = '';
+        } else {
+            $this->fecha_pub = $fecha . ' 12:00:00';
         }
 
         return !$this->tieneErrores();
@@ -255,7 +283,7 @@ class Titulo extends Modelo
     }
 
     /** Valida un monto opcional: numérico y no negativo. */
-    private function decimalNoNegativo(array $datos, string $campo, string $etiqueta): ?string
+    private function decimalNoNegativo(array $datos, string $campo, string $etiqueta): ?float
     {
         $valor = $this->texto($datos, $campo);
         if ($valor === null) {
@@ -272,16 +300,16 @@ class Titulo extends Modelo
             return null;
         }
 
-        if ((float) $valor > 99999999.99) {
+        if ((float) $valor > 99999999) {
             $this->agregarError($campo, "$etiqueta es demasiado alto.");
             return null;
         }
 
-        return number_format((float) $valor, 2, '.', '');
+        return round((float) $valor, 2);
     }
 
-    /** Valida un entero opcional dentro de un rango. */
-    private function enteroEnRango(array $datos, string $campo, string $etiqueta, int $min, int $max): ?int
+    /** Valida un entero opcional no negativo. */
+    private function enteroNoNegativo(array $datos, string $campo, string $etiqueta): ?int
     {
         $valor = $this->texto($datos, $campo);
         if ($valor === null) {
@@ -293,28 +321,27 @@ class Titulo extends Modelo
             return null;
         }
 
-        $entero = (int) $valor;
-        if ($entero < $min || $entero > $max) {
-            $this->agregarError($campo, "$etiqueta deben estar entre $min y $max.");
+        if ((int) $valor < 0 || (int) $valor > 2147483647) {
+            $this->agregarError($campo, "$etiqueta no pueden ser negativas.");
             return null;
         }
 
-        return $entero;
+        return (int) $valor;
     }
 
     private function parametros(): array
     {
         return [
-            ':id_titulo'         => $this->id_titulo,
-            ':titulo'            => $this->titulo,
-            ':tipo'              => $this->tipo,
-            ':id_pub'            => $this->id_pub,
-            ':precio'            => $this->precio,
-            ':avance'            => $this->avance,
-            ':regalias'          => $this->regalias,
-            ':ventas_anuales'    => $this->ventas_anuales,
-            ':notas'             => $this->notas,
-            ':fecha_publicacion' => $this->fecha_publicacion,
+            ':id_titulo'    => $this->id_titulo,
+            ':titulo'       => $this->titulo,
+            ':tipo'         => $this->tipo,
+            ':id_pub'       => $this->id_pub,
+            ':precio'       => $this->precio,
+            ':avance'       => $this->avance,
+            ':total_ventas' => $this->total_ventas,
+            ':notas'        => $this->notas,
+            ':fecha_pub'    => $this->fecha_pub,
+            ':contrato'     => $this->contrato,
         ];
     }
 }

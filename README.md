@@ -5,7 +5,9 @@ CRUD de **Tiendas** y **Títulos** hecho en PHP 8 con Programación Orientada a 
 PDO con sentencias preparadas, MySQL y la plantilla **AdminLTE 4 (Bootstrap 5)**.
 
 - **Demo pública:** `http://TU-SUBDOMINIO.rf.gd` *(cámbialo por tu URL de InfinityFree)*
-- **Base de datos:** `dblibreria` (tablas `tiendas`, `titulos`, `publicadores`)
+- **Base de datos:** `dblibreria`, el script oficial entregado por el profesor (`sql/dblibreria.sql`).
+  El CRUD trabaja sobre `tiendas` y `titulos`; `publicadores` alimenta el select de editoriales
+  y `ventas` / `detalle_venta` se usan en el panel y para proteger las eliminaciones.
 
 ## Funcionalidades
 
@@ -13,9 +15,13 @@ PDO con sentencias preparadas, MySQL y la plantilla **AdminLTE 4 (Bootstrap 5)**
 - **Títulos:** listar, crear, editar y eliminar. La editorial (`id_pub`) se elige en un
   `<select>` que se llena desde la tabla `publicadores` con `Titulo::getPublicadores()`.
 - **Panel de inicio:** totales de tiendas, títulos y editoriales, precio promedio,
-  títulos más vendidos.
+  títulos más vendidos y unidades vendidas por tienda (desde `detalle_venta`).
+- **Integridad de datos:** no se puede eliminar una tienda con ventas registradas ni un
+  título con ventas, autores o derechos asociados (las tablas son MyISAM, sin llaves
+  foráneas, así que el modelo hace esa comprobación).
 - **Validaciones en PHP:** nombre de tienda obligatorio, precio y avance no negativos,
-  códigos con formato correcto y sin repetir, editorial existente, fecha válida, etc.
+  códigos con formato correcto y sin repetir, editorial existente, fecha válida,
+  términos de pago válidos, longitudes según las columnas de la base, etc.
 - **Seguridad:** solo sentencias preparadas (sin concatenar variables en el SQL),
   salida escapada con `htmlspecialchars`, token CSRF en todos los formularios y
   eliminación únicamente por POST.
@@ -39,7 +45,7 @@ bookmanager/
 │   ├── header.php          <head>, barra superior y menú lateral
 │   ├── footer.php          Pie de página y scripts
 │   └── helpers.php         Escape HTML, mensajes, CSRF, redirecciones
-├── sql/dblibreria.sql      Script de la base de datos (estructura + datos)
+├── sql/dblibreria.sql      Script oficial de la base de datos (estructura + datos)
 └── index.php               Panel de inicio (dashboard)
 ```
 
@@ -66,9 +72,6 @@ bookmanager/
 3. Copia `config/credenciales.example.php` como `config/credenciales.php`
    (en Laragon: usuario `root`, sin contraseña).
 4. Abre `http://localhost/bookmanager`.
-
-> Si la base de datos que entregó el maestro usa otros nombres de columnas, solo hay
-> que ajustar las consultas de `models/Tienda.php` y `models/Titulo.php`.
 
 ## Publicar en InfinityFree
 

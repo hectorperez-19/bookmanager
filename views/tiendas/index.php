@@ -36,14 +36,16 @@ require __DIR__ . '/../../includes/header.php';
                         <th>Dirección</th>
                         <th>Ciudad</th>
                         <th>Estado</th>
+                        <th>País</th>
                         <th>C.P.</th>
+                        <th>Términos</th>
                         <th class="text-end">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                 <?php if ($tiendas === []): ?>
                     <tr>
-                        <td colspan="7" class="text-center text-body-secondary py-4">
+                        <td colspan="9" class="text-center text-body-secondary py-4">
                             No hay tiendas registradas. <a href="crear.php">Agrega la primera</a>.
                         </td>
                     </tr>
@@ -52,10 +54,12 @@ require __DIR__ . '/../../includes/header.php';
                     <tr>
                         <td><span class="codigo"><?= e($tienda['id_tienda']) ?></span></td>
                         <td class="fw-semibold"><?= e($tienda['nombre_tienda']) ?></td>
-                        <td><?= e($tienda['direccion']) ?></td>
+                        <td><?= e($tienda['direcc_tienda']) ?></td>
                         <td><?= e($tienda['ciudad']) ?></td>
                         <td><?= e($tienda['estado']) ?></td>
-                        <td><?= e($tienda['codigo_postal']) ?></td>
+                        <td><?= e($tienda['pais']) ?></td>
+                        <td><?= e($tienda['cod_postal']) ?></td>
+                        <td><span class="badge text-bg-light border"><?= e($tienda['terminos']) ?></span></td>
                         <td class="acciones text-end">
                             <a href="editar.php?id=<?= urlencode($tienda['id_tienda']) ?>"
                                class="btn btn-outline-primary btn-sm" title="Editar">

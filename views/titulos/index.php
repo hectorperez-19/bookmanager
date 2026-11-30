@@ -56,8 +56,8 @@ require __DIR__ . '/../../includes/header.php';
                         <td><span class="badge text-bg-light border"><?= e(trim($t['tipo'])) ?></span></td>
                         <td><?= e($t['nombre_pub'] ?? '—') ?></td>
                         <td class="text-end"><?= dinero($t['precio']) ?></td>
-                        <td class="text-end"><?= $t['ventas_anuales'] === null ? '—' : number_format((int) $t['ventas_anuales']) ?></td>
-                        <td><?= e(date('d/m/Y', strtotime($t['fecha_publicacion']))) ?></td>
+                        <td class="text-end"><?= $t['total_ventas'] === null ? '—' : number_format((int) $t['total_ventas']) ?></td>
+                        <td><?= e(date('d/m/Y', strtotime($t['fecha_pub']))) ?></td>
                         <td class="acciones text-end">
                             <a href="editar.php?id=<?= urlencode($t['id_titulo']) ?>"
                                class="btn btn-outline-primary btn-sm" title="Editar">

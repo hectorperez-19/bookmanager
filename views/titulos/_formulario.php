@@ -3,7 +3,9 @@
  * Formulario compartido por crear.php y editar.php.
  * Espera: $datos, $errores, $esNuevo y $publicadores (desde Titulo::getPublicadores()).
  */
-$tipoActual = trim((string) ($datos['tipo'] ?? 'UNDECIDED'));
+$tipoActual  = trim((string) ($datos['tipo'] ?? 'UNDECIDED'));
+$fechaActual = substr((string) ($datos['fecha_pub'] ?? date('Y-m-d')), 0, 10);
+$conContrato = ($datos['contrato'] ?? ($esNuevo ? '1' : '0')) === '1';
 ?>
 <?php if (isset($errores['general'])): ?>
     <div class="alert alert-danger"><?= e($errores['general']) ?></div>
@@ -23,7 +25,7 @@ $tipoActual = trim((string) ($datos['tipo'] ?? 'UNDECIDED'));
         </div>
         <div class="col-md-9">
             <label for="titulo" class="form-label">Título <span class="text-danger">*</span></label>
-            <input type="text" id="titulo" name="titulo" maxlength="80" required
+            <input type="text" id="titulo" name="titulo" maxlength="60" required
                    class="form-control<?= claseCampo($errores, 'titulo') ?>"
                    value="<?= e($datos['titulo'] ?? '') ?>">
             <?= errorCampo($errores, 'titulo') ?>
@@ -69,32 +71,32 @@ $tipoActual = trim((string) ($datos['tipo'] ?? 'UNDECIDED'));
             <?= errorCampo($errores, 'avance') ?>
         </div>
         <div class="col-md-3">
-            <label for="regalias" class="form-label">Regalías (%)</label>
-            <input type="number" id="regalias" name="regalias" min="0" max="100" step="1"
-                   class="form-control<?= claseCampo($errores, 'regalias') ?>"
-                   value="<?= e($datos['regalias'] ?? '') ?>">
-            <?= errorCampo($errores, 'regalias') ?>
+            <label for="total_ventas" class="form-label">Total de ventas</label>
+            <input type="number" id="total_ventas" name="total_ventas" min="0" step="1"
+                   class="form-control<?= claseCampo($errores, 'total_ventas') ?>"
+                   value="<?= e($datos['total_ventas'] ?? '') ?>">
+            <?= errorCampo($errores, 'total_ventas') ?>
         </div>
         <div class="col-md-3">
-            <label for="ventas_anuales" class="form-label">Ventas del año</label>
-            <input type="number" id="ventas_anuales" name="ventas_anuales" min="0" step="1"
-                   class="form-control<?= claseCampo($errores, 'ventas_anuales') ?>"
-                   value="<?= e($datos['ventas_anuales'] ?? '') ?>">
-            <?= errorCampo($errores, 'ventas_anuales') ?>
+            <label for="fecha_pub" class="form-label">Fecha de publicación <span class="text-danger">*</span></label>
+            <input type="date" id="fecha_pub" name="fecha_pub" required
+                   class="form-control<?= claseCampo($errores, 'fecha_pub') ?>"
+                   value="<?= e($fechaActual) ?>">
+            <?= errorCampo($errores, 'fecha_pub') ?>
         </div>
 
-        <div class="col-md-3">
-            <label for="fecha_publicacion" class="form-label">Fecha de publicación <span class="text-danger">*</span></label>
-            <input type="date" id="fecha_publicacion" name="fecha_publicacion" required
-                   class="form-control<?= claseCampo($errores, 'fecha_publicacion') ?>"
-                   value="<?= e($datos['fecha_publicacion'] ?? date('Y-m-d')) ?>">
-            <?= errorCampo($errores, 'fecha_publicacion') ?>
-        </div>
         <div class="col-md-9">
             <label for="notas" class="form-label">Notas</label>
-            <textarea id="notas" name="notas" rows="2" maxlength="200"
+            <textarea id="notas" name="notas" rows="2" maxlength="255"
                       class="form-control<?= claseCampo($errores, 'notas') ?>"><?= e($datos['notas'] ?? '') ?></textarea>
             <?= errorCampo($errores, 'notas') ?>
+        </div>
+        <div class="col-md-3 d-flex align-items-center">
+            <div class="form-check form-switch mt-md-4">
+                <input class="form-check-input" type="checkbox" role="switch" id="contrato" name="contrato" value="1"
+                       <?= $conContrato ? 'checked' : '' ?>>
+                <label class="form-check-label" for="contrato">Contrato firmado</label>
+            </div>
         </div>
     </div>
 

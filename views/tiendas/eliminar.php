@@ -29,7 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Paso 1: confirmación
-$raiz         = '../../';
+$ventas = $tiendaModel->contarVentas($id);
+
+$raiz        = '../../';
 $tituloPagina = 'Eliminar tienda';
 $seccion      = 'tiendas';
 $migas        = [['texto' => 'Tiendas', 'url' => 'index.php'], ['texto' => 'Eliminar']];
@@ -42,7 +44,13 @@ require __DIR__ . '/../../includes/header.php';
         <h3 class="card-title mb-0"><i class="bi bi-exclamation-triangle me-1"></i> Confirmar eliminación</h3>
     </div>
     <div class="card-body">
-        <p>¿Seguro que quieres eliminar esta tienda? Esta acción no se puede deshacer.</p>
+        <?php if ($ventas > 0): ?>
+            <div class="alert alert-warning">
+                Esta tienda tiene <?= $ventas ?> registros de ventas, por eso no se puede eliminar.
+            </div>
+        <?php else: ?>
+            <p>¿Seguro que quieres eliminar esta tienda? Esta acción no se puede deshacer.</p>
+        <?php endif; ?>
         <dl class="row mb-0">
             <dt class="col-sm-4">Código</dt>
             <dd class="col-sm-8 codigo"><?= e($tienda['id_tienda']) ?></dd>
@@ -50,7 +58,7 @@ require __DIR__ . '/../../includes/header.php';
             <dd class="col-sm-8"><?= e($tienda['nombre_tienda']) ?></dd>
             <dt class="col-sm-4">Ubicación</dt>
             <dd class="col-sm-8">
-                <?= e(implode(', ', array_filter([$tienda['direccion'], $tienda['ciudad'], $tienda['estado']]))) ?: '—' ?>
+                <?= e(implode(', ', array_filter([$tienda['direcc_tienda'], $tienda['ciudad'], $tienda['estado'], $tienda['pais']]))) ?: '—' ?>
             </dd>
         </dl>
     </div>
@@ -58,7 +66,7 @@ require __DIR__ . '/../../includes/header.php';
         <form method="post" class="d-flex gap-2">
             <?= campoCsrf() ?>
             <input type="hidden" name="id" value="<?= e($tienda['id_tienda']) ?>">
-            <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Sí, eliminar</button>
+            <button type="submit" class="btn btn-danger" <?= $ventas > 0 ? 'disabled' : '' ?>><i class="bi bi-trash"></i> Sí, eliminar</button>
             <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
         </form>
     </div>

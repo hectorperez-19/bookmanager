@@ -29,6 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Paso 1: confirmación
+$relacionados = $tituloModel->contarRelacionados($id);
+
 $raiz         = '../../';
 $tituloPagina = 'Eliminar título';
 $seccion      = 'titulos';
@@ -42,7 +44,13 @@ require __DIR__ . '/../../includes/header.php';
         <h3 class="card-title mb-0"><i class="bi bi-exclamation-triangle me-1"></i> Confirmar eliminación</h3>
     </div>
     <div class="card-body">
-        <p>¿Seguro que quieres eliminar este título? Esta acción no se puede deshacer.</p>
+        <?php if ($relacionados > 0): ?>
+            <div class="alert alert-warning">
+                Este título tiene <?= $relacionados ?> registros relacionados (ventas, autores o derechos), por eso no se puede eliminar.
+            </div>
+        <?php else: ?>
+            <p>¿Seguro que quieres eliminar este título? Esta acción no se puede deshacer.</p>
+        <?php endif; ?>
         <dl class="row mb-0">
             <dt class="col-sm-4">Código</dt>
             <dd class="col-sm-8 codigo"><?= e($titulo['id_titulo']) ?></dd>
@@ -58,7 +66,7 @@ require __DIR__ . '/../../includes/header.php';
         <form method="post" class="d-flex gap-2">
             <?= campoCsrf() ?>
             <input type="hidden" name="id" value="<?= e($titulo['id_titulo']) ?>">
-            <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Sí, eliminar</button>
+            <button type="submit" class="btn btn-danger" <?= $relacionados > 0 ? 'disabled' : '' ?>><i class="bi bi-trash"></i> Sí, eliminar</button>
             <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
         </form>
     </div>
